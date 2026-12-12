@@ -1,19 +1,30 @@
-name: Bump helium-chromium submodule to latest version
+name: Check the shared ph revision
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      ph-revision:
+        description: Full ph/main commit pinned in both packaging repositories
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  bump:
+  verify:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-        with: { submodules: true, fetch-depth: 0 }
-
-      - name: Run bump-platform action from helium-chromium
-        uses: imputnet/helium-chromium/.github/actions/bump-platform@main
+      - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GHPAT }}
+          submodules: true
+      - name: Verify the ph pin
+        env:
+          PH_REVISION: ${{ inputs.ph-revision }}
+        run: |
+          set -euo pipefail
+          [[ "$PH_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git -C helium-chromium rev-parse HEAD)" = "$PH_REVISION"
+          git -C helium-chromium fetch origin refs/heads/ph/main
+          git -C helium-chromium merge-base --is-ancestor "$PH_REVISION" FETCH_HEAD
+          test -f helium-chromium/ph/portal-revision.txt

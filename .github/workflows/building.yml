@@ -28,12 +28,30 @@ jobs:
           submodules: true
           persist-credentials: false
       - uses: ./.github/actions/prepare-environment
+      - name: Read the portal revision from the ph core
+        id: portal
+        run: echo "revision=$(cat helium-chromium/ph/portal-revision.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: 7-fr/ph.fr
+          ref: ${{ steps.portal.outputs.revision }}
+          token: ${{ secrets.PH_DASHBOARD_READ_TOKEN || github.token }}
+          path: build/ph-dashboard
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Download and unpack required resources
+        env:
+          PH_DASHBOARD_SOURCE_DIR: ${{ github.workspace }}/build/ph-dashboard
+          PH_DASHBOARD_REVISION: ${{ steps.portal.outputs.revision }}
+          PH_MACOS_TEAM_ID: ${{ vars.PH_MACOS_TEAM_ID }}
         run: |
-          set -o pipefail
+          set -e -o pipefail
+          npm --prefix "$PH_DASHBOARD_SOURCE_DIR" ci
           source ./devutils/shared.sh
           prepare_sources | tee -a github_actions_retrieve_resources.log
-          rm -rf build/download_cache
+          rm -rf build/download_cache "$PH_DASHBOARD_SOURCE_DIR"
       - name: Archive resources
         run: ./github_pack_resources.sh | tee -a github_actions_retrieve_resources.log
       - name: Upload resources

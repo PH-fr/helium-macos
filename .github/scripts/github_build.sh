@@ -27,5 +27,9 @@ timeout -k 7m -s SIGTERM "${_remaining_time}s" \
 [ "$_error_code" -eq 124 ] && exit 0
 [ "$_error_code" -ne 0 ] && exit "$_error_code"
 
+if [ "$(uname -m)" = "$_target_cpu" ]; then
+    node "$_main_repo/ph/check_ph_browser.mjs" "$_out_dir/Helium.app/Contents/MacOS/Helium"
+fi
+
 echo $(date +%s) | tee "$_root_dir/build_finished_$_target_cpu.log"
 echo "status=finished" >> $GITHUB_OUTPUT

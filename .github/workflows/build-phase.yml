@@ -37,6 +37,9 @@ jobs:
           submodules: true
           persist-credentials: false
       - uses: ./.github/actions/prepare-environment
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Download resources
         if: ${{ !inputs.resume }}
         uses: actions/download-artifact@v4
@@ -48,10 +51,14 @@ jobs:
       - name: Prepare for building
         if: ${{ !inputs.resume }}
         run: |
-          set -o pipefail
+          set -e -o pipefail
           source ./devutils/shared.sh
           configure_build '${{ inputs.arch }}' ci | tee -a github_actions_build_${{ inputs.arch }}.log
         env:
+          PH_ACTIVATION_KEYCHAIN_ACCESS_GROUP: ${{ vars.PH_ACTIVATION_KEYCHAIN_ACCESS_GROUP }}
+          PH_ACTIVATION_SERVER_ORIGIN: ${{ vars.PH_ACTIVATION_SERVER_ORIGIN }}
+          PH_CONFIGURATION_ROOT_PUBLIC_KEY: ${{ vars.PH_CONFIGURATION_ROOT_PUBLIC_KEY }}
+          PH_BROWSER_UPDATE_ORIGIN: ${{ vars.PH_BROWSER_UPDATE_ORIGIN }}
           PROD_MACOS_SPARKLE_ED_PUB_KEY: ${{ secrets.PROD_MACOS_SPARKLE_ED_PUB_KEY }}
           PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64: ${{ secrets.PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64 }}
       - name: Get previous logs

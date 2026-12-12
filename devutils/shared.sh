@@ -16,6 +16,11 @@ helium_resources() {
   python3 "$_main_repo/utils/replace_resources.py" "$_main_repo/resources/helium_resources.txt" "$_main_repo/resources" "$_src_dir"
 }
 
+helium_custom() {
+  python3 "$_main_repo/ph/prepare.py" apply --platform mac \
+    --chromium "$_src_dir" --platform-repo "$_root_dir" --patch-bin /usr/bin/patch
+}
+
 fetch_sources() {
   local download="${1:-true}" host_arch
   local downloads=("$_root_dir/downloads.ini" "$_main_repo/deps.ini")
@@ -58,7 +63,7 @@ prepare_sources() {
   python3 "$_main_repo/utils/helium_version.py" \
     --tree "$_main_repo" --platform-tree "$_root_dir" --chromium-tree "$_src_dir"
 
-  helium_resources
+  helium_resources && helium_custom
 }
 
 fetch_pgo_profile() {
@@ -78,12 +83,17 @@ write_gn_args() {
   mkdir -p "$_out_dir"
   cat "$_main_repo/flags.gn" "$_root_dir/flags.macos.gn" > "$args"
   printf 'target_cpu = "%s"\n' "$target_cpu" >> "$args"
+  local ph_mode=
+  if [ "$mode" = dev ]; then
+    ph_mode=--dev
+  fi
+  python3 "$_main_repo/ph/prepare.py" gn-args --platform mac ${ph_mode:+"$ph_mode"} >> "$args" || return
 
   if [ "$mode" = ci ]; then
     if [ -n "${PROD_MACOS_SPECIAL_ENTITLEMENTS_PROFILE_B64:-}" ]; then
       echo 'include_branded_entitlements=true' >> "$args"
     fi
-    if [ -n "${PROD_MACOS_SPARKLE_ED_PUB_KEY:-}" ]; then
+    if [ -n "${PH_BROWSER_UPDATE_ORIGIN:-}" ] && [ -n "${PROD_MACOS_SPARKLE_ED_PUB_KEY:-}" ]; then
       echo 'enable_sparkle=true' >> "$args"
       printf 'sparkle_ed_key="%s"\n' "$PROD_MACOS_SPARKLE_ED_PUB_KEY" >> "$args"
     fi
