@@ -9,7 +9,7 @@ Depuis la racine du dépôt, charger les commandes de développement avec `sourc
 | Commande | Comportement |
 | --- | --- |
 | `he build` | Applique les personnalisations de `helium-chromium/ph/`, compile Chromium et assemble le bundle de développement `ph.app` avec Ghostery. L’étape de personnalisation embarque les assets de l’accueil produits par `npm run build:browser-home` dans le dépôt voisin `ph.fr`. |
-| `he run` et `he run-demo` | Appellent le même lanceur. Il réutilise le dernier build, prépare le bundle local dans `build/local-run/` et lance le navigateur avec le profil persistant `build/local-run/ph-local`. |
+| `he run` et `he run-demo` | Lancent le même bundle `ph.app` depuis `build/src/out/Default/`, où le build de développement retrouve ses bibliothèques. Le profil persistant se trouve dans `build/local-run/ph-local`. |
 | `he activation-test [a\|b]` | Exécute la recette d’enrôlement d’une officine fictive avec un profil distinct dans `build/activation-test/`. |
 | `he cyber-demo` | Ouvre le parcours de démo cybersécurité dédié. |
 

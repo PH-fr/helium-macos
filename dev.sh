@@ -199,10 +199,11 @@ ___helium_prepare_dev_app() (
 
 ___helium_run() {
     local workspace="$_root_dir/build/local-run"
-    local app="$workspace/ph.app"
+    # Component builds resolve Chromium's shared libraries beside the bundle.
+    local app="$_out_dir/ph.app"
     local ph_source="${PH_DASHBOARD_SOURCE_DIR:-$_root_dir/../ph.fr}"
-    local ghostery="$_out_dir/ph.app/Contents/Resources"
-    if [[ ! -f "$ghostery/ph-ghostery.version" ]]; then
+    if [[ ! -x "$app/Contents/MacOS/Helium" ||
+          ! -f "$app/Contents/Resources/ph-ghostery.version" ]]; then
         echo "Run 'he build' to assemble pH with Ghostery." >&2
         return 1
     fi
@@ -213,8 +214,6 @@ ___helium_run() {
         echo 'Le navigateur local est déjà ouvert.' >&2
         return 1
     }
-    ___helium_prepare_dev_app "$_out_dir/Helium.app" "$app" \
-        "$ghostery/ph-ghostery.crx" "$(<"$ghostery/ph-ghostery.version")" || return
     node "$_main_repo/ph/activate_ph_local.mjs" \
         "$app/Contents/MacOS/Helium" "$ph_source" "$workspace" "$@"
 }
