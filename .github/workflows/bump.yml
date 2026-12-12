@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       ph-revision:
-        description: Full ph/main commit pinned in both packaging repositories
+        description: Full PH-fr/helium main commit pinned in both packaging repositories
         required: true
         type: string
 
@@ -25,6 +25,6 @@ jobs:
           set -euo pipefail
           [[ "$PH_REVISION" =~ ^[0-9a-f]{40}$ ]]
           test "$(git -C helium-chromium rev-parse HEAD)" = "$PH_REVISION"
-          git -C helium-chromium fetch origin refs/heads/ph/main
+          git -C helium-chromium fetch origin refs/heads/main
           git -C helium-chromium merge-base --is-ancestor "$PH_REVISION" FETCH_HEAD
           test -f helium-chromium/ph/portal-revision.txt
