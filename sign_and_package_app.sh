@@ -6,6 +6,10 @@ _packaging="out/Default/Helium Packaging"
 _framework="$_app/Contents/Frameworks/Helium Framework.framework"
 
 plist="$_app/Contents/Info.plist"
+if [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$plist")" != fr.ph.browser ]; then
+  echo "Expected the distribution build (fr.ph.browser) before packaging." >&2
+  exit 1
+fi
 for key in CFBundleDisplayName CFBundleName CrProductDirName; do
   /usr/bin/plutil -replace "$key" -string ph "$plist" ||
     /usr/bin/plutil -insert "$key" -string ph "$plist"

@@ -18,7 +18,7 @@ helium_resources() {
 
 helium_custom() {
   python3 "$_main_repo/ph/prepare.py" apply --platform mac \
-    --chromium "$_src_dir" --platform-repo "$_root_dir" --patch-bin /usr/bin/patch
+    --chromium "$_src_dir" --platform-repo "$_root_dir" --patch-bin /usr/bin/patch "$@"
 }
 
 fetch_sources() {

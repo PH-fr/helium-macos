@@ -8,12 +8,18 @@ Depuis la racine du dépôt, charger les commandes de développement avec `sourc
 
 | Commande | Comportement |
 | --- | --- |
-| `he build` | Applique les personnalisations de `helium-chromium/ph/`, compile Chromium et assemble le bundle de développement `ph.app` avec Ghostery. L’étape de personnalisation embarque les assets de l’accueil produits par `npm run build:browser-home` dans le dépôt voisin `ph.fr`. |
-| `he run` et `he run-demo` | Lancent le même bundle `ph.app` depuis `build/src/out/Default/`, où le build de développement retrouve ses bibliothèques. Le profil persistant se trouve dans `build/local-run/ph-local`. |
+| `he build` | Applique les personnalisations de `helium-chromium/ph/`, compile Chromium et assemble le bundle de développement `ph Dev.app` avec Ghostery. L’étape de personnalisation embarque les assets de l’accueil produits par `npm run build:browser-home` dans le dépôt voisin `ph.fr`. |
+| `he run` et `he run-demo` | Lancent le même bundle `ph Dev.app` depuis `build/src/out/Default/`, où le build de développement retrouve ses bibliothèques. Le profil persistant se trouve dans `build/local-run/dev/ph-local`. `he run-demo` démarre aussi le laboratoire isolé des protections. |
 | `he activation-test [a\|b]` | Exécute la recette d’enrôlement d’une officine fictive avec un profil distinct dans `build/activation-test/`. |
 | `he cyber-demo` | Ouvre le parcours de démo cybersécurité dédié. |
 
 Après une modification du navigateur ou du rendu embarqué, utiliser `he build && he run-demo`. Pour rouvrir le dernier build, `he run-demo` suffit. Voir `dev.sh`, `devutils/shared.sh` et `helium-chromium/ph/README.md`.
+
+## Identité macOS
+
+`ph Dev.app` porte l’identifiant `fr.ph.browser.dev`, l’icône noire et blanche et sa propre clé de trousseau `ph Dev Storage Key`. Un lancement direct utilise `~/Library/Application Support/ph Dev`. Utiliser `he run` pour retrouver le profil enrôlé sur le serveur local. La première utilisation requiert un nouvel enrôlement. L’ancien profil `build/local-run/ph-local` reste intact. Les anciens bundles locaux `ph.app` fermés sont renommés en `ph.app.disabled` au prochain build ou lancement local.
+
+Vérifier l’assemblage avec `bash devutils/check_ph_dev.sh`. Les icônes macOS se trouvent dans `helium-chromium/ph/custom/assets/`. Après une modification de l’icône verte dans `production/`, exécuter `bash resources/generate_ph_dev_icons.sh` avec Xcode et ImageMagick 7 puis versionner les deux ressources produites dans `development/`. La distribution conserve `ph.app`, `fr.ph.browser` et les ressources couleur.
 
 ## Environnement local et accueil
 

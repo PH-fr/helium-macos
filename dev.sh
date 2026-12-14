@@ -8,6 +8,9 @@ _root_dir=$(dirname $(greadlink -f $0))
 source "$_root_dir/devutils/shared.sh"
 source "$_root_dir/devutils/set_quilt_vars.sh"
 
+# Component builds resolve Chromium's shared libraries beside the bundle.
+_ph_dev_app="$_out_dir/ph Dev.app"
+
 ___helium_setup_presetup() {
     local download=true
     if [ $# -eq 1 ] && [ "$1" = -c ]; then
@@ -54,7 +57,7 @@ ___helium_setup() {
 
     cd "$_src_dir" || return
     quilt push -a --refresh || return
-    helium_custom || return
+    helium_custom --dev || return
 
     gn_gen --export-compile-commands
 }
@@ -123,16 +126,21 @@ ___helium_substitution() {
 
 ___helium_build() {
     local -a siso_flags=(${=SISO_FLAGS:-})
+    local PH_IMAGE_BLOCKLIST="${PH_IMAGE_BLOCKLIST:-}"
+    if [[ -n "$PH_IMAGE_BLOCKLIST" ]]; then
+        PH_IMAGE_BLOCKLIST="${PH_IMAGE_BLOCKLIST:a}"
+    fi
     cd "$_src_dir"
     if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
         configure_siso || return
     fi
-    helium_custom || return
+    helium_custom --dev || return
     helium_build -k 0 "${siso_flags[@]}" "$@" || return
     if [[ ${argv[(Ie)-n]} -ne 0 || ${siso_flags[(Ie)-n]} -ne 0 ]]; then
         return 0
     fi
-    ___helium_build_ghostery
+    ___helium_build_ghostery || return
+    ___helium_retire_legacy_apps
 }
 
 ___helium_prepare_dev_app() (
@@ -140,19 +148,20 @@ ___helium_prepare_dev_app() (
     local lab_extension="${3:-}" extension_version="${4:-}"
     local seal=Contents/_CodeSignature/CodeResources
     local lock="$_out_dir/.ph.lock"
-    local name_file="$_main_repo/ph/custom/product_name.txt"
-    local icon_dir="$_main_repo/ph/custom/assets"
-    local product_dir=ph
-    local display_name
-    display_name=$(<"$name_file") || return
+    local icon_dir="$_main_repo/ph/custom/assets/development"
+    local display_name="ph Dev" bundle_id=fr.ph.browser.dev
     if [[ ! -x "$source_app/Contents/MacOS/Helium" ]]; then
         echo "Helium.app is missing from $_out_dir. Run 'he build' first." >&2
         return 1
     fi
+    if [[ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$source_app/Contents/Info.plist")" != "$bundle_id" ]]; then
+        echo "Expected a ph Dev build. Run 'he custom && he configure && he build'." >&2
+        return 1
+    fi
     zmodload zsh/system && : >> "$lock" && zsystem flock -t 20 "$lock" || return
     if [[ -x "$dev_app/Contents/MacOS/Helium" && -f "$dev_app/$seal" &&
-          ! "$name_file" -nt "$dev_app/Contents/Info.plist" &&
-          "$(/usr/bin/plutil -extract CrProductDirName raw -o - "$dev_app/Contents/Info.plist" 2>/dev/null)" == "$product_dir" ]]; then
+          "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$dev_app/Contents/Info.plist")" == "$bundle_id" &&
+          "$(/usr/bin/plutil -extract CrProductDirName raw -o - "$dev_app/Contents/Info.plist")" == "$display_name" ]]; then
         local changed
         # Incremental builds can replace nested frameworks or locale packs only.
         changed=$(/usr/bin/find "$source_app" -newer "$dev_app/$seal" -print -quit) || return
@@ -171,9 +180,14 @@ ___helium_prepare_dev_app() (
     local staging staged_app
     staging=$(mktemp -d "$_out_dir/.ph.XXXXXXXX") || return
     trap 'rm -rf -- "$staging"' EXIT
-    staged_app="$staging/ph.app"
+    staged_app="$staging/${dev_app:t}"
 
     /bin/cp -cR "$source_app" "$staged_app" || return
+    # Ninja can leave the old policy manifest behind after a branding change.
+    local previous_manifest="$staged_app/Contents/Resources/fr.ph.browser.manifest"
+    if [[ -d "$previous_manifest" ]]; then
+        mv "$previous_manifest" "$staging/" || return
+    fi
     /bin/cp "$icon_dir/app.icns" "$icon_dir/Assets.car" "$staged_app/Contents/Resources/" || return
     if [[ -n "$lab_extension" ]]; then
         /bin/cp "$lab_extension" "$staged_app/Contents/Resources/ph-ghostery.crx" &&
@@ -181,8 +195,8 @@ ___helium_prepare_dev_app() (
     fi
     /usr/bin/plutil -replace CFBundleDisplayName -string "$display_name" "$staged_app/Contents/Info.plist" &&
         /usr/bin/plutil -replace CFBundleName -string "$display_name" "$staged_app/Contents/Info.plist" &&
-        /usr/bin/plutil -replace CrProductDirName -string "$product_dir" "$staged_app/Contents/Info.plist" &&
-        /usr/bin/codesign --force --deep --sign - --preserve-metadata=identifier,entitlements,flags "$staged_app" &&
+        /usr/bin/plutil -replace CrProductDirName -string "$display_name" "$staged_app/Contents/Info.plist" &&
+        /usr/bin/codesign --force --deep --sign - --preserve-metadata=entitlements,flags "$staged_app" &&
         /usr/bin/codesign --verify --deep --strict "$staged_app" || return
 
     if [[ -e "$dev_app" ]]; then
@@ -197,16 +211,35 @@ ___helium_prepare_dev_app() (
     fi
 )
 
+___helium_retire_legacy_apps() {
+    # Old local builds had the distribution bundle ID. Retire only known lab
+    # copies, never the installed application or an open browser session.
+    local old processes
+    for old in "$_out_dir/ph.app" "$_root_dir/build/local-run/ph.app"; do
+        [[ -d "$old" && ! -L "$old" && ! -e "$old.disabled" &&
+           -f "$old/Contents/Resources/ph-ghostery.version" &&
+           "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$old/Contents/Info.plist")" == fr.ph.browser ]] || continue
+        processes=$(/bin/ps -ax -o comm=) || return 0
+        if [[ "$processes" == *"$old/"* ]]; then
+            echo "Ancien navigateur encore ouvert. Archivage au prochain lancement de ph Dev après fermeture." >&2
+            continue
+        fi
+        mv -n "$old" "$old.disabled" || return
+    done
+    return 0
+}
+
 ___helium_run() {
-    local workspace="$_root_dir/build/local-run"
-    # Component builds resolve Chromium's shared libraries beside the bundle.
-    local app="$_out_dir/ph.app"
+    # Keep the previously enrolled local-run/ph-local profile untouched.
+    local workspace="$_root_dir/build/local-run/dev"
+    local app="$_ph_dev_app"
     local ph_source="${PH_DASHBOARD_SOURCE_DIR:-$_root_dir/../ph.fr}"
     if [[ ! -x "$app/Contents/MacOS/Helium" ||
           ! -f "$app/Contents/Resources/ph-ghostery.version" ]]; then
-        echo "Run 'he build' to assemble pH with Ghostery." >&2
+        echo "Run 'he build' to assemble ph Dev with Ghostery." >&2
         return 1
     fi
+    ___helium_retire_legacy_apps || return
     mkdir -p -m 700 "$workspace" || return
     : >> "$workspace/run.lock" || return
     local local_lock
@@ -234,13 +267,13 @@ ___helium_activation_test() {
         return 1
     }
     node "$_main_repo/ph/activate_ph_demo.mjs" \
-        "$_out_dir/ph.app/Contents/MacOS/Helium" "$ph_source" "$workspace" "$pharmacy"
+        "$_ph_dev_app/Contents/MacOS/Helium" "$ph_source" "$workspace" "$pharmacy"
 }
 
 ___helium_cyber_demo() {
     local mode=local workspace="$_root_dir/build/cyber-demo"
     local ph_source="${PH_DASHBOARD_SOURCE_DIR:-$_root_dir/../ph.fr}"
-    local binary="$_out_dir/ph.app/Contents/MacOS/Helium"
+    local binary="$_ph_dev_app/Contents/MacOS/Helium"
     local vault=false
     if [[ $# -eq 1 && "$1" == --live ]]; then
         mode=live
@@ -269,7 +302,10 @@ ___helium_cyber_demo() {
 
 ___helium_build_ghostery() (
     local ghostery="$_root_dir/../ph-ghostery"
-    local stage key version
+    local stage key version revision=11
+    if [[ -n "${PH_IMAGE_BLOCKLIST:-}" ]]; then
+        revision=12
+    fi
     key="${PH_GHOSTERY_SIGNING_KEY:-$_root_dir/../.ph-ghostery-signing/lab.pem}"
     key=$(greadlink -f "$key") || return
     stage=$(mktemp -d "$_out_dir/.ghostery.XXXXXXXX") || return
@@ -278,14 +314,15 @@ ___helium_build_ghostery() (
     PH_DATA_MODE=research \
         PH_TRACKERDB_MANIFEST=web-ext-artifacts/ph-research/inputs/202611161218/snapshot.json \
         PH_FILTER_LISTS_DIR=web-ext-artifacts/ph-research/inputs/filter-lists \
-        PH_UPDATE_URL= npm run build -- chromium --silent --lab-revision=10 || return
+        PH_IMAGE_BLOCKLIST="${PH_IMAGE_BLOCKLIST:-}" \
+        PH_UPDATE_URL= npm run build -- chromium --silent --lab-revision="${PH_GHOSTERY_REVISION:-$revision}" || return
     cp -R web-ext-artifacts/ph-research/unpacked "$stage/extension" || return
     CHROME_HEADLESS=1 "$_out_dir/Helium.app/Contents/MacOS/Helium" \
         --disable-crash-reporter --use-mock-keychain --user-data-dir="$stage/profile" \
         --pack-extension="$stage/extension" --pack-extension-key="$key" || return
     version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' \
         "$stage/extension/manifest.json") || return
-    ___helium_prepare_dev_app "$_out_dir/Helium.app" "$_out_dir/ph.app" "$stage/extension.crx" "$version"
+    ___helium_prepare_dev_app "$_out_dir/Helium.app" "$_ph_dev_app" "$stage/extension.crx" "$version"
 )
 
 ___helium_wt_path() {
@@ -455,7 +492,7 @@ ___helium_menu() {
         presetup) shift; ___helium_setup_presetup "$@";;
         configure) gn_gen --export-compile-commands;;
         resources) helium_resources;;
-        custom) helium_custom;;
+        custom) helium_custom --dev;;
 
         sub|unsub) ___helium_substitution "$1";;
         namesub|nameunsub) ___helium_name_substitution "$1";;
@@ -476,7 +513,8 @@ ___helium_menu() {
         lint) ___helium_lint;;
 
         build) shift; ___helium_build "$@";;
-        run|run-demo) shift; ___helium_run "$@";;
+        run) shift; PH_LOCAL_RUN_LAB_LAUNCHER= ___helium_run "$@";;
+        run-demo) shift; PH_LOCAL_RUN_LAB_LAUNCHER="$_root_dir/dev.sh" ___helium_run "$@";;
         activation-test) shift; ___helium_activation_test "$@";;
         cyber-demo) shift; ___helium_cyber_demo "$@";;
         reset) ___helium_reset;;
@@ -517,9 +555,9 @@ ___helium_menu() {
             echo "\tlint - he format + he tidy" >&2
 
             echo "\n" >&2
-            echo "\tbuild - builds and signs pH with Ghostery" >&2
+            echo "\tbuild - builds and signs ph Dev with Ghostery" >&2
             echo "\trun [args] - opens the enrolled pH home on the local PostgreSQL API" >&2
-            echo "\trun-demo [args] - opens the same enrolled pH home and profile" >&2
+            echo "\trun-demo [--dns-7fr] [args] - opens the enrolled pH home and the protection lab" >&2
             echo "\tcyber-demo [--live|--vault] - opens the cybersecurity demo in a dedicated local profile" >&2
             echo "\tactivation-test [a|b] - opens an activated demo pharmacy in a dedicated local profile" >&2
             echo "\treset - nukes everything" >&2
