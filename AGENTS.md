@@ -17,9 +17,9 @@ Après une modification du navigateur ou du rendu embarqué, utiliser `he build 
 
 ## Identité macOS
 
-`ph Dev.app` porte l’identifiant `fr.ph.browser.dev`, l’icône noire et blanche et sa propre clé de trousseau `ph Dev Storage Key`. Un lancement direct utilise `~/Library/Application Support/ph Dev`. Utiliser `he run` pour retrouver le profil enrôlé sur le serveur local. La première utilisation requiert un nouvel enrôlement. L’ancien profil `build/local-run/ph-local` reste intact. Les anciens bundles locaux `ph.app` fermés sont renommés en `ph.app.disabled` au prochain build ou lancement local.
+`ph Dev.app` porte l’identifiant `fr.ph.browser.dev`, l’icône jaune au logo noir et sa propre clé de trousseau `ph Dev Storage Key`. Un lancement direct utilise `~/Library/Application Support/ph Dev`. Utiliser `he run` pour retrouver le profil enrôlé sur le serveur local. La première utilisation requiert un nouvel enrôlement. L’ancien profil `build/local-run/ph-local` reste intact. Les anciens bundles locaux `ph.app` fermés sont renommés en `ph.app.disabled` au prochain build ou lancement local.
 
-Vérifier l’assemblage avec `bash devutils/check_ph_dev.sh`. Les icônes macOS se trouvent dans `helium-chromium/ph/custom/assets/`. Après une modification de l’icône verte dans `production/`, exécuter `bash resources/generate_ph_dev_icons.sh` avec Xcode et ImageMagick 7 puis versionner les deux ressources produites dans `development/`. La distribution conserve `ph.app`, `fr.ph.browser` et les ressources couleur.
+Vérifier l’assemblage avec `bash devutils/check_ph_dev.sh`. Les icônes macOS se trouvent dans `helium-chromium/ph/custom/assets/`. Après une modification de l’icône verte dans `production/` ou des calques de `development/icon.json`, exécuter `bash resources/generate_ph_dev_icons.sh` avec Xcode 26 ou ultérieur et ImageMagick 7 puis versionner les deux ressources produites dans `development/`. La distribution conserve `ph.app`, `fr.ph.browser` et les ressources couleur.
 
 ## Environnement local et accueil
 

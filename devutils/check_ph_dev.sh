@@ -35,6 +35,9 @@ done
 [[ -s "$resources/ph-ghostery.version" && -s "$resources/ph-ghostery.crx" ]]
 [[ ! -e "$app/Contents/Frameworks/Sparkle.framework" ]]
 assets="helium-chromium/ph/custom/assets"
+# A flat bitmap catalog gets an extra inset frame in the macOS 26 Dock.
+expect "$app/Contents/Info.plist" CFBundleIconName AppIcon
+assetutil --info "$resources/Assets.car" | grep -E '"AssetType"[[:space:]]*:[[:space:]]*"IconImageStack"' >/dev/null
 for asset in app.icns Assets.car; do
     test -s "$assets/production/$asset"
     cmp "$assets/development/$asset" "$resources/$asset"
