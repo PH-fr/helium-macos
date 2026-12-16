@@ -60,13 +60,13 @@ cd helium-macos
 
 to switch to the desired release or development branch.
 
-Finally, run the following (if you are building for the same architecture as your Mac, i.e. x86_64 for Intel Macs or arm64 for Apple Silicon Macs, or if you are building for arm64 on an Intel Mac and you set the appropriate build flag):
+Build the Apple Silicon release with:
 
 ```sh
-./build.sh
+./build.sh arm64
 ```
 
-or, if you want to build for x86_64 on an Apple Silicon Mac:
+Build the Intel release with:
 
 ```sh
 ./build.sh x86_64
@@ -74,12 +74,9 @@ or, if you want to build for x86_64 on an Apple Silicon Mac:
 
 Use `./build.sh -c` to clone Chromium instead of downloading prepared archives.
 
-Once it's complete, a `.dmg` should appear in `build/`.
+Once it's complete, the `.dmg` appears in `build/`. Release builds use `build/release-<architecture>/src` and share the downloads in `build/download_cache`.
 
-**NOTE**: If the build fails, you must take additional steps before re-running the build:
-
-* If the build fails while downloading the Chromium source code, it can be fixed by removing `build/downloads_cache` and re-running the build instructions.
-* If the build fails at any other point after downloading, it can be fixed by removing `build/src` and re-running the build instructions.
+After a configuration, compilation, or packaging failure, fix the error and rerun the same command to reuse the prepared sources. If preparation was interrupted, or if you want to rebuild with changes to the sources or portal assets, move `build/release-<architecture>/src` aside and rerun the command. If archive verification fails, remove the archive reported in the error from `build/download_cache` so it can be downloaded again.
 
 ## Development build and environment
 
