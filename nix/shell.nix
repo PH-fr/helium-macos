@@ -23,6 +23,7 @@ let
     ps: with ps; [
       requests
       pillow
+      dmgbuild
       httplib2
       six
       unidiff

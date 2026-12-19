@@ -1,21 +1,25 @@
 {
-    "title": "Helium",
-    "icon": "Helium.app/Contents/Resources/app.icns",
-    "background": "dmg_background.png",
+    "title": "ph",
+    "icon": "ph.app/Contents/Resources/app.icns",
+    "background": "dmg_background.tiff",
 
-    "icon-size": 90,
+    "icon-size": 96,
     "contents": [
-        { "x": 175, "y": 130, "type": "file", "path": "Helium.app" },
-        { "x": 175, "y": 370, "type": "link", "path": "/Applications" }
+        { "x": 164, "y": 190, "type": "file", "path": "ph.app" },
+        { "x": 456, "y": 190, "type": "link", "path": "/Applications" },
+        { "x": 104, "y": 410, "type": "file", "path": "ph-build.json", "hidden": true },
+        { "x": 242, "y": 410, "type": "position", "path": ".background.tiff" },
+        { "x": 380, "y": 410, "type": "position", "path": ".fseventsd" },
+        { "x": 518, "y": 410, "type": "position", "path": ".VolumeIcon.icns" }
     ],
 
     "window": {
         "size": {
-            "width": 350,
-            "height": 518
+            "width": 620,
+            "height": 326
         }
     },
 
     "format": "ULMO",
-    "filesystem": "APFS"
+    "filesystem": "HFS+"
 }

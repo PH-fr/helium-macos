@@ -38,6 +38,7 @@ if [ -f "$_root_dir/build_finished_$_target_cpu.log" ]; then
     pip3 install castlabs-evs==1.3.4 --break-system-packages
   fi
 
+  python3 -m pip install 'dmgbuild==1.6.7'
   export OUT_DMG_PATH="$_root_dir/$_file_name"
   "$_root_dir/sign_and_package_app.sh"
 

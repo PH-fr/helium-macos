@@ -60,25 +60,21 @@ if [ -z "${OUT_DMG_PATH:-}" ]; then
   OUT_DMG_PATH="$_root_dir/build/ph_${_chromium_version}-${_helium_revision}.${_platform_revision}_macos.dmg"
 fi
 
-# Package the app
+# Generate the Finder layout on the image that will be distributed.
 _stage=$(mktemp -d)
 trap 'rm -rf -- "$_stage"' EXIT
 /usr/bin/ditto "$_app" "$_stage/ph.app"
-chrome/installer/mac/pkg-dmg \
-  --sourcefile --source "$_stage/ph.app" \
-  --target "$OUT_DMG_PATH" \
-  --volname ph --format ULMO \
-  --icon "$_app/Contents/Resources/app.icns" \
-  --symlink /Applications:/Applications \
-  --mkdir .background \
-  --copy "$PWD/ph-build.json:/ph-build.json" \
-  --copy "$_root_dir/resources/dmg_background.png:/.background/dmg_background.png" \
-  --copy "$_root_dir/resources/dmg_dsstore:/.DS_Store" \
-  --verbosity 2
+cp ph-build.json "$_stage/"
+ln -s "$_root_dir/resources/dmg_background.tiff" "$_stage/"
+(
+  cd "$_stage"
+  python3 -m dmgbuild -s "$_root_dir/resources/dmg.json" ph ph.dmg
+)
 
 if [ -n "${MACOS_CERTIFICATE_NAME:-}" ]; then
   codesign \
     --sign "$MACOS_CERTIFICATE_NAME" \
     --identifier fr.ph.browser --force \
-    "$OUT_DMG_PATH"
+    "$_stage/ph.dmg"
 fi
+mv -f "$_stage/ph.dmg" "$OUT_DMG_PATH"

@@ -12,13 +12,12 @@
 * macOS 12+
 * Xcode 26
 * Homebrew
-* Perl (for creating a `.dmg` package)
 
 ### Build dependencies
 
 1. Install package dependencies via Homebrew:
    `brew install python@3.13 wget zstd coreutils readline`
-1. Install Python dependencies via `pip3`: `pip3 install requests pillow`
+1. Install Python dependencies via `pip3`: `pip3 install requests pillow 'dmgbuild==1.6.7'`
     * Note that you might need to use `--break-system-packages` if you don't want to use a
       dedicated Python environment for building Helium.
 1. Install Metal toolchain: `xcodebuild -downloadComponent MetalToolchain`
